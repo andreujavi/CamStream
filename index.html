@@ -202,8 +202,10 @@
     </div>
 
     <script>
-      
-        const DEFAULT_SERVER_URL = 'https://camstream-gpay.onrender.com';
+    const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
+    const DEFAULT_SERVER_URL = localStorage.getItem('camstream_server_url') ||
+        (window.location.protocol.startsWith('http') ? window.location.origin : 'http://localhost:3000');
+    const DEFAULT_SERVER_URL = 'https://camstream-gpay.onrender.com';
 
 
 
@@ -249,7 +251,6 @@
         let localStream = null;
         let peerConnection = null;
         let hlsInstance = null;
-
         // ==========================================================
         // UTILIDADES UI / CHAT
         // ==========================================================
