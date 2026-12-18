@@ -1,0 +1,13 @@
+{
+"name": "camstream-signaling-server",
+"version": "1.0.0",
+"description": "Servidor de señalización WebRTC y Chat para CamStream Pro",
+"main": "server.js",
+"scripts": {
+"start": "node server.js"
+},
+"dependencies": {
+"express": "^4.19.2",
+"socket.io": "^4.7.5"
+}
+}

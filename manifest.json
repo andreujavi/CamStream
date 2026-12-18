@@ -1,0 +1,22 @@
+{
+  "name": "CamStream Pro",
+  "short_name": "CamStream",
+  "description": "Cámara principal, cámara remota, chat con doble cifrado E2EE e IPTV Mini",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://placehold.co/192x192/2563eb/ffffff?text=CS",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://placehold.co/512x512/2563eb/ffffff?text=CS",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
