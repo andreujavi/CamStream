@@ -144,8 +144,8 @@
 
     <!-- Reproductor IPTV Mini Flotante (M3U / M3U8 / Xtream Codes) -->
     <div id="iptvMini" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-40">
-        <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
-            <span class="text-xs font-bold flex items-center gap-1.5">📺 IPTV Mini</span>
+        <div id="iptvDragHandle" class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between cursor-move select-none touch-none">
+            <span class="text-xs font-bold flex items-center gap-1.5">📺 IPTV Mini <span class="text-[10px] font-normal text-slate-400">(Arrástrame)</span></span>
             <button id="btnCloseIPTV" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-700">✕</button>
         </div>
 
@@ -251,6 +251,10 @@
         let localStream = null;
         let peerConnection = null;
         let hlsInstance = null;
+
+
+
+
         // ==========================================================
         // UTILIDADES UI / CHAT
         // ==========================================================
@@ -421,6 +425,79 @@
         // ==========================================================
         // IPTV MINI (M3U, M3U8, XTREAM CODES Y REPRODUCTORES)
         // ==========================================================
+        function makeIPTVDraggable() {
+            const box = document.getElementById('iptvMini');
+            const handle = document.getElementById('iptvDragHandle');
+            if (!box || !handle) return;
+
+            let isDragging = false;
+            let startX = 0;
+            let startY = 0;
+            let initialLeft = 0;
+            let initialTop = 0;
+
+            function onStart(clientX, clientY, target) {
+                if (target && target.closest('#btnCloseIPTV')) return;
+                const rect = box.getBoundingClientRect();
+                isDragging = true;
+                startX = clientX;
+                startY = clientY;
+                initialLeft = rect.left;
+                initialTop = rect.top;
+
+                // Pasar de posicionamiento inferior/derecho a left/top fijo
+                box.style.left = rect.left + 'px';
+                box.style.top = rect.top + 'px';
+                box.style.right = 'auto';
+                box.style.bottom = 'auto';
+            }
+
+            function onMove(clientX, clientY) {
+                if (!isDragging) return;
+                const dx = clientX - startX;
+                const dy = clientY - startY;
+                const maxLeft = Math.max(0, window.innerWidth - box.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - box.offsetHeight);
+
+                const newLeft = Math.min(maxLeft, Math.max(0, initialLeft + dx));
+                const newTop = Math.min(maxTop, Math.max(0, initialTop + dy));
+
+                box.style.left = newLeft + 'px';
+                box.style.top = newTop + 'px';
+            }
+
+            function onEnd() {
+                isDragging = false;
+            }
+
+            // Soporte para ratón (PC)
+            handle.addEventListener('mousedown', (e) => {
+                onStart(e.clientX, e.clientY, e.target);
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    e.preventDefault();
+                    onMove(e.clientX, e.clientY);
+                }
+            });
+            document.addEventListener('mouseup', onEnd);
+
+            // Soporte para pantalla táctil (Móvil / Tablet)
+            handle.addEventListener('touchstart', (e) => {
+                if (e.touches && e.touches.length > 0) {
+                    onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+                }
+            }, { passive: true });
+            document.addEventListener('touchmove', (e) => {
+                if (isDragging && e.touches && e.touches.length > 0) {
+                    e.preventDefault();
+                    onMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: false });
+            document.addEventListener('touchend', onEnd);
+            document.addEventListener('touchcancel', onEnd);
+        }
+
         function toggleIPTVMini() {
             const box = document.getElementById('iptvMini');
             if (box) box.classList.toggle('hidden');
@@ -627,7 +704,11 @@
         // ==========================================================
         // INICIALIZACIÓN SEGURA DE TODOS LOS BOTONES
         // ==========================================================
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('error', (event) => {
+            appendMessage('Error JS: ' + (event.message || 'desconocido'), false, true);
+        });
+
+        function initApp() {
             const badge = document.getElementById('roomBadge');
             if (badge) badge.textContent = ROOM_ID;
 
@@ -668,8 +749,15 @@
             document.getElementById('btnOpenVLC')?.addEventListener('click', () => openExternalPlayer('vlc'));
             document.getElementById('btnOpenMX')?.addEventListener('click', () => openExternalPlayer('mx'));
 
+            makeIPTVDraggable();
             connectSignalingServer();
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
     </script>
 </body>
 </html>
