@@ -283,40 +283,30 @@
         // Servidores STUN / ExpressTURN integrados en el código
         // Sustituye TU_USUARIO y TU_PASSWORD por los de tu cuenta de ExpressTURN
         let rtcConfig = {
-        
+
               iceServers: [
+
+                // Servidores STUN públicos (para conexiones directas / WiFi)
                 { urls: 'stun:stun.l.google.com:19302' },
                 { urls: 'stun:stun1.l.google.com:19302' },
-                { urls: 'stun:stun2.l.google.com:19302' },
-                { urls: 'stun:stun.cloudflare.com:3478' },
-                { urls: 'stun:stun.stunprotocol.org:3478' },
-                  {
-                      urls: 'turn:relay1.expressturn.com:80',
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-                  {
-                      urls: 'turn:relay1.expressturn.com:443',
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-                  {
-                      urls: 'turn:relay1.expressturn.com:3478',
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-                  {
-                      urls: 'turn:relay2.expressturn.com:3478',
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-                  {
-                      urls: 'turn:global.expressturn.com:3478',
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-              ]
-          };
+                { urls: 'stun:stun.relay.metered.ca:80' },
+
+                // Servidores ExpressTURN (para conectar entre WiFi y 4G/5G)
+                {
+                    urls: [
+                        'turn:relay1.expressturn.com:3478',
+                        'turn:relay1.expressturn.com:3478?transport=tcp',
+                        'turn:global.expressturn.com:3478',
+                        'turn:relay1.expressturn.com:443'
+                        'turn:relay2.expressturn.com:3478',
+                        'turn:relay1.expressturn.com:80',
+                    ],
+                    username: '000000002111173653',
+                    credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
+                    }
+                ]
+            };
+
 
         async function toggleLocalCamera() {
             const video = document.getElementById('localVideo');
