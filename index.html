@@ -188,49 +188,48 @@
     </div>
 
     <script>
+    ('https://camstream-gpay.onrender.com') o la IP de tu PC en WiFi
+       ('http://192.168.1.35:3000')
+      const DEFAULT_SERVER_URL = localStorage.getItem('camstream_server_url') ||
+          (window.location.protocol.startsWith('http') ? window.location.origin : 'http://localhost:3000');
+      const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
 
-      ('https://camstream-gpay.onrender.com') o la IP de tu PC en WiFi
-         ('http://192.168.1.35:3000')
-        const DEFAULT_SERVER_URL = localStorage.getItem('camstream_server_url') ||
-            (window.location.protocol.startsWith('http') ? window.location.origin : 'http://localhost:3000');
-        const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
+      const rtcConfig = {
+          iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
 
-        const rtcConfig = {
-            iceServers: [
-                { urls: 'stun:stun.l.google.com:19302' },
-                { urls: 'stun:stun1.l.google.com:19302' },
+               ,{
+                  urls: [
+                              'turn:relay1.expressturn.com:80',
+                              'turn:relay1.expressturn.com:443',
+                               'turn:relay1.expressturn.com:3478',
+                               'turn:relay2.expressturn.com:3478',
+                               'turn:relay3.expressturn.com:3478',
+                               'turn:relay4.expressturn.com:3478',
+                               'turn:relay5.expressturn.com:3478',
+                               'turn:relay6.expressturn.com:3478',
+                               'turn:relay7.expressturn.com:3478',
+                               'turn:relay8.expressturn.com:3478',
+                               'turn:relay9.expressturn.com:3478',
+                               'turn:relay10.expressturn.com:3478',
+                               'turn:relay11.expressturn.com:3478',
+                               'turn:relay12.expressturn.com:3478',
+                               'turn:relay13.expressturn.com:3478',
+                               'turn:relay14.expressturn.com:3478',
+                               'turn:relay15.expressturn.com:3478',
+                               'turn:relay16.expressturn.com:3478',
+                               'turn:relay17.expressturn.com:3478',
+                               'turn:relay18.expressturn.com:3478',
+                               'turn:relay19.expressturn.com:3478',
+                               'turn:global.expressturn.com:3478'
 
-                 ,{
-                    urls: [
-                                'turn:relay1.expressturn.com:80',
-                                'turn:relay1.expressturn.com:443',
-                                 'turn:relay1.expressturn.com:3478',
-                                 'turn:relay2.expressturn.com:3478',
-                                 'turn:relay3.expressturn.com:3478',
-                                 'turn:relay4.expressturn.com:3478',
-                                 'turn:relay5.expressturn.com:3478',
-                                 'turn:relay6.expressturn.com:3478',
-                                 'turn:relay7.expressturn.com:3478',
-                                 'turn:relay8.expressturn.com:3478',
-                                 'turn:relay9.expressturn.com:3478',
-                                 'turn:relay10.expressturn.com:3478',
-                                 'turn:relay11.expressturn.com:3478',
-                                 'turn:relay12.expressturn.com:3478',
-                                 'turn:relay13.expressturn.com:3478',
-                                 'turn:relay14.expressturn.com:3478',
-                                 'turn:relay15.expressturn.com:3478',
-                                 'turn:relay16.expressturn.com:3478',
-                                 'turn:relay17.expressturn.com:3478',
-                                 'turn:relay18.expressturn.com:3478',
-                                 'turn:relay19.expressturn.com:3478',
-                                 'turn:global.expressturn.com:3478'
-
-                    ],
-                     username: '000000002111173653',
-                     credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo=',
-                 }
-            ]
-        };
+                  ],
+                   username: '000000002111173653',
+                   credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo=',
+               }
+          ]
+      };
 
         let socket = null;
         let localStream = null;
@@ -591,6 +590,13 @@
             const badge = document.getElementById('roomBadge');
             if (badge) badge.textContent = ROOM_ID;
             connectSignalingServer();
+        });
+
+        // Mostrar errores de JS en el chat para diagnóstico rápido
+        window.addEventListener('error', (e) => {
+            if (typeof addChatBubble === 'function') {
+                addChatBubble('Error JS', e.message || 'Error desconocido', false);
+            }
         });
     </script>
 </body>
