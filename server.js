@@ -12,11 +12,47 @@ const io = new Server(server, {
   }
 });
 
+// Cabeceras CORS para peticiones HTTP (como el proxy IPTV)
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // Sirve tu aplicación web si la subes en la misma carpeta
 app.use(express.static(path.join(__dirname)));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Servidor de señalización CamStream Pro activo' });
+});
+
+// Proxy CORS para descargar listas M3U / Xtream desde IPTV Mini
+app.get('/api/iptv-proxy', async (req, res) => {
+  const targetUrl = req.query.url;
+  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+    return res.status(400).send('URL inválida o faltante.');
+  }
+
+  try {
+    const response = await fetch(targetUrl, {
+      headers: {
+        'User-Agent': 'CamStreamPro-IPTV/1.0'
+      }
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).send(`Error del servidor IPTV: HTTP ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type') || 'text/plain; charset=utf-8';
+    res.setHeader('Content-Type', contentType);
+    const body = await response.text();
+    res.send(body);
+  } catch (err) {
+    res.status(502).send(`No se pudo conectar con el servidor IPTV: ${err.message}`);
+  }
 });
 
 io.on('connection', (socket) => {

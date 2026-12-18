@@ -202,39 +202,36 @@
     </div>
 
     <script>
+        // ==========================================================
+        // CONFIGURACIÓN PRINCIPAL (RENDER / LOCAL)
+        // ==========================================================
+        const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
 
-    // ==========================================================
-          // CONFIGURACIÓN PRINCIPAL (RENDER / LOCAL)
-          // ==========================================================
-          const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
+        // 1. Aquí va tu URL de Render (con https:// y SIN barra / al final)
+        const DEFAULT_SERVER_URL = 'https://camstream-1.onrender.com';
 
-          // 1. Aquí va tu URL de Render (con https:// y SIN barra / al final)
-          const DEFAULT_SERVER_URL = 'https://camstream-1.onrender.com';
+        // 2. Aquí van los servidores STUN + tus datos de ExpressTURN
+        const rtcConfig = {
+            iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+                {
+                    urls: [
+                        'turn:relay1.expressturn.com:3478?transport=udp',
+                        'turn:relay1.expressturn.com:3478?transport=tcp',
+                        'turns:relay1.expressturn.com:5349?transport=tcp'
+                    ],
+                    username: '000000002111173653',
+                    credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
+                }
+            ]
+        };
 
-          // 2. Aquí van los servidores STUN + tus datos de ExpressTURN
-          const rtcConfig = {
-              iceServers: [
-                  { urls: 'stun:stun.l.google.com:19302' },
-                  { urls: 'stun:stun1.l.google.com:19302' },
-                  {
-                      urls: [
-                          'turn:relay1.expressturn.com:3478?transport=udp',
-                          'turn:relay1.expressturn.com:3478?transport=tcp',
-                          'turns:relay1.expressturn.com:5349?transport=tcp'
-                      ],
-                      username: '000000002111173653',
-                      credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo='
-                  }
-              ]
-          };
 
         let socket = null;
         let localStream = null;
         let peerConnection = null;
         let hlsInstance = null;
-
-
-
 
         // ==========================================================
         // UTILIDADES UI / CHAT
@@ -404,7 +401,7 @@
         }
 
         // ==========================================================
-        // IPTV MINI (M3U, M3U8, XTREAM CODES Y REPRODUCTORES)
+        // IPTV MINI (M3U, M3U8, XTREAM CODES, PROXY CORS Y REPRODUCTORES)
         // ==========================================================
         function makeIPTVDraggable() {
             const box = document.getElementById('iptvMini');
@@ -426,7 +423,6 @@
                 initialLeft = rect.left;
                 initialTop = rect.top;
 
-                // Pasar de posicionamiento inferior/derecho a left/top fijo
                 box.style.left = rect.left + 'px';
                 box.style.top = rect.top + 'px';
                 box.style.right = 'auto';
@@ -451,7 +447,6 @@
                 isDragging = false;
             }
 
-            // Soporte para ratón (PC)
             handle.addEventListener('mousedown', (e) => {
                 onStart(e.clientX, e.clientY, e.target);
             });
@@ -463,7 +458,6 @@
             });
             document.addEventListener('mouseup', onEnd);
 
-            // Soporte para pantalla táctil (Móvil / Tablet)
             handle.addEventListener('touchstart', (e) => {
                 if (e.touches && e.touches.length > 0) {
                     onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
@@ -564,8 +558,20 @@
             }
 
             try {
-                const res = await fetch(m3uUrl);
-                if (!res.ok) throw new Error('HTTP ' + res.status);
+                let res;
+                try {
+                    // 1. Intento directo
+                    res = await fetch(m3uUrl);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                } catch (directErr) {
+                    // 2. Si el navegador bloquea CORS, usar el proxy de tu servidor server.js
+                    const proxyBase = DEFAULT_SERVER_URL.replace(/\/+$/, '');
+                    const proxyUrl = `${proxyBase}/api/iptv-proxy?url=${encodeURIComponent(m3uUrl)}`;
+                    if (notice) notice.textContent = 'Usando proxy del servidor para evitar CORS...';
+                    res = await fetch(proxyUrl);
+                    if (!res.ok) throw new Error('Proxy HTTP ' + res.status);
+                }
+
                 const text = await res.text();
                 const ok = parseAndLoadM3UText(text);
                 if (ok && notice) {
@@ -575,7 +581,7 @@
                 }
             } catch (e) {
                 if (notice) {
-                    notice.textContent = 'El navegador bloqueó CORS o falló la descarga. Pulsa VLC o MX Player para abrir tu lista Xtream directamente.';
+                    notice.textContent = 'No se pudo descargar la lista ni por proxy. Verifica tu server.js en Render o pulsa VLC / MX Player.';
                     notice.classList.remove('hidden');
                 }
             }
