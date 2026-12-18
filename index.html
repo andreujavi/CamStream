@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CamStream Pro</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -12,138 +11,130 @@
             theme: {
                 extend: {
                     colors: {
-                        brand: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' }
+                        brand: {
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8'
+                        }
                     }
                 }
             }
-        }
+        };
     </script>
-    <!-- Socket.IO y HLS.js para IPTV -->
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <style>
         body {
             background-color: #020617;
             color: #f8fafc;
-            font-family: Inter, system-ui, -apple-system, sans-serif;
         }
-        /* Scroll suave en móvil */
-        .app-scroll {
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col app-scroll lg:h-screen lg:overflow-hidden pb-20 lg:pb-0">
+<body class="bg-slate-950 text-slate-100 min-h-screen lg:h-screen flex flex-col overflow-y-auto lg:overflow-hidden pb-20 lg:pb-0">
 
-    <!-- CABECERA -->
-    <header class="sticky top-0 z-30 flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-slate-800 backdrop-blur">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center font-bold text-white shadow">
-                CS
-            </div>
-            <div>
-                <h1 class="text-sm font-bold leading-tight">CamStream Pro</h1>
-                <div class="flex items-center gap-1.5 text-[11px]">
-                    <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span id="statusText" class="text-slate-400">Conectando...</span>
+    <!-- Barra Superior -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sticky top-0 z-30">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center font-bold text-sm shrink-0">CS</div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-bold leading-tight truncate">CamStream Pro</h1>
+                <div class="flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-400">
+                    <span id="serverDot" class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                    <span id="serverStatusText" class="truncate">Conectando...</span>
+                    <span class="hidden sm:inline">• Sala:</span>
+                    <span id="roomBadge" class="hidden sm:inline font-mono text-slate-300">camstream-sala-1</span>
                 </div>
             </div>
         </div>
 
-        <!-- Controles Rápidos (con iconos nativos siempre visibles) -->
-        <div class="flex items-center gap-1.5">
-            <button onclick="toggleLocalCamera()" id="btnToggleCam"
-                class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition"
-                title="Encender / Apagar Cámara Local">
-                <span>📷</span><span class="hidden sm:inline" id="btnToggleCamLabel">Cámara</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button id="btnToggleLocalCam" type="button" class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <span>📷</span>
+                <span class="hidden sm:inline">Cámara</span>
             </button>
-            <button onclick="toggleChatPanel()"
-                class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-medium transition"
-                title="Mostrar / Ocultar Chat">
-                <span>💬</span><span class="hidden sm:inline">Chat</span>
+            <button id="btnToggleChat" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold flex items-center gap-1.5 transition">
+                <span>💬</span>
+                <span class="hidden sm:inline">Chat</span>
             </button>
-            <button onclick="toggleIPTVMini()"
-                class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-brand-600/20 hover:bg-brand-600/30 border border-brand-500/40 text-brand-300 text-xs font-medium transition"
-                title="Mostrar / Ocultar IPTV Mini">
-                <span>📺</span><span class="hidden sm:inline">IPTV</span>
+            <button id="btnToggleIPTV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <span>📺</span>
+                <span class="hidden sm:inline">IPTV Mini</span>
             </button>
         </div>
     </header>
 
-    <!-- CONTENIDO PRINCIPAL -->
+    <!-- Contenido Principal -->
     <main class="flex-1 flex flex-col lg:flex-row gap-3 p-3 min-h-0">
 
-        <!-- ZONA DE CÁMARA LOCAL + CAMARITA REMOTA SUPERPUESTA -->
-        <section class="relative flex-1 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl min-h-[340px] sm:min-h-[420px] lg:min-h-0 flex items-center justify-center">
-            <!-- Vídeo de la cámara local -->
-            <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <!-- Área de Cámara Local + Camarita Remota Bidireccional -->
+        <section class="flex-1 flex flex-col min-h-[320px] sm:min-h-[400px] lg:min-h-0 relative bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+            <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover bg-black"></video>
 
-            <!-- Aviso cuando la cámara local está apagada -->
-            <div id="localPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 text-center p-4">
+            <!-- Placeholder cuando la cámara está apagada -->
+            <div id="localCamPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 text-center p-4">
                 <div class="text-4xl mb-2">📷</div>
-                <p class="text-sm font-semibold text-slate-200">Cámara Local Apagada</p>
-                <p class="text-xs text-slate-400 mt-1 mb-4">Pulsa el botón para encender la cámara de este dispositivo</p>
-                <button onclick="toggleLocalCamera()"
-                    class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold shadow-lg transition">
-                    Encender Cámara
+                <p class="text-sm font-semibold text-slate-200">Cámara local apagada</p>
+                <p class="text-xs text-slate-400 mt-1 mb-3">Pulsa el botón para activar tu cámara y micrófono</p>
+                <button id="btnStartLocalCenter" type="button" class="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+                    Activar cámara local
                 </button>
             </div>
 
-            <!-- Etiqueta Local -->
-            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700 text-[11px] font-medium text-slate-200 backdrop-blur">
-                ● Local
+            <!-- Etiqueta superior izquierda -->
+            <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700 text-[11px] font-medium flex items-center gap-1.5 backdrop-blur">
+                <span id="localCamDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span>Cámara Local</span>
             </div>
 
-            <!-- CAMARITA REMOTA BIDIRECCIONAL (Superpuesta en la esquina inferior derecha) -->
-            <div id="remotePipBox"
-                class="absolute bottom-3 right-3 w-36 h-28 sm:w-52 sm:h-36 bg-slate-950 border-2 border-slate-700 rounded-xl overflow-hidden shadow-2xl flex flex-col items-center justify-center">
-                <video id="remoteVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <!-- Camarita Remota Pequeña Bidireccional -->
+            <div id="remotePipBox" class="absolute bottom-3 right-3 w-36 h-48 sm:w-44 sm:h-32 bg-slate-950/95 rounded-xl border border-slate-700 overflow-hidden shadow-2xl flex flex-col z-10">
+                <video id="remoteVideo" autoplay playsinline muted class="w-full h-full object-cover bg-black"></video>
 
-                <!-- Estado / Botón Conectar Cámara -->
-                <div id="remoteOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-2 text-center">
-                    <span id="remoteStatusText" class="text-[10px] text-slate-300 mb-1.5">Remota desconectada</span>
-                    <button onclick="startWebRTCCall()" id="btnConnectRemote"
-                        class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shadow transition">
+                <!-- Botón único de conectar cámara remota -->
+                <div id="remoteOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/80 p-2 text-center">
+                    <span id="remoteStatusLabel" class="text-[10px] text-slate-300 mb-2">Cámara remota</span>
+                    <button id="btnConnectRemote" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold shadow transition">
                         Conectar cámara
                     </button>
                 </div>
 
-                <!-- Etiqueta + Audio Anti-Acople -->
-                <div class="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
-                    <span class="px-1.5 py-0.5 rounded bg-slate-950/80 text-[9px] text-slate-200 font-medium">Remota</span>
-                    <button onclick="toggleRemoteAudio()" id="btnRemoteAudio"
-                        class="pointer-events-auto px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-[11px] leading-none"
-                        title="Activar / Silenciar audio remoto (Anti-acople)">
-                        🔇
-                    </button>
-                </div>
+                <!-- Control de audio anti-acople -->
+                <button id="btnRemoteAudio" type="button" title="Activar/Silenciar audio remoto" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-[11px] flex items-center justify-center">
+                    🔇
+                </button>
             </div>
         </section>
 
-        <!-- PANEL DE CHAT BIDIRECCIONAL (PC <-> MÓVIL) -->
-        <aside id="chatPanel" class="w-full lg:w-80 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col shadow-xl min-h-[280px] lg:min-h-0">
-            <div class="flex items-center justify-between px-3 py-2.5 border-b border-slate-800">
+        <!-- Panel de Chat en Vivo Bidireccional (PC ↔ Móvil) -->
+        <aside id="chatPanel" class="w-full lg:w-80 xl:w-96 h-80 lg:h-full bg-slate-900 rounded-2xl border border-slate-800 flex flex-col overflow-hidden shrink-0 shadow-xl">
+            <div class="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
                 <div class="flex items-center gap-2">
-                    <span>💬</span>
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Chat en Vivo</h2>
+                    <span class="text-sm">💬</span>
+                    <h2 class="text-xs font-bold uppercase tracking-wide text-slate-200">Chat en Vivo (PC ↔ Móvil)</h2>
                 </div>
-                <span id="roomBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">camstream-sala-1</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Bidireccional</span>
             </div>
 
-            <!-- Lista de mensajes -->
-            <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
-                <div class="text-center text-slate-500 text-[11px] py-2">
-                    Los mensajes entre PC y móvil aparecerán aquí.
+            <div id="chatMessages" class="flex-1 p-3 overflow-y-auto space-y-2 text-xs">
+                <div class="bg-slate-800/70 text-slate-300 px-3 py-2 rounded-lg text-[11px]">
+                    Bienvenido a CamStream Pro. Los mensajes se envían en tiempo real entre PC y móvil.
                 </div>
             </div>
 
-            <!-- Enviar mensaje -->
-            <form onsubmit="sendChatMessage(event)" class="p-2.5 border-t border-slate-800 flex gap-2">
-                <input id="chatInput" type="text" placeholder="Escribe un mensaje..."
-                    class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-brand-500">
-                <button type="submit"
-                    class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition">
+            <form id="chatForm" class="p-2.5 border-t border-slate-800 flex items-center gap-2 bg-slate-950/60">
+                <input id="chatInput" type="text" placeholder="Escribe un mensaje..." autocomplete="off" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-brand-500">
+                <button type="submit" class="px-3 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition shrink-0">
                     Enviar
                 </button>
             </form>
@@ -151,143 +142,157 @@
 
     </main>
 
-    <!-- REPRODUCTOR IPTV MINI FLOTANTE -->
-    <div id="iptvMini" class="hidden fixed bottom-4 left-4 z-40 w-80 max-w-[calc(100vw-2rem)] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-3 py-2 bg-slate-800 border-b border-slate-700">
-            <span class="text-xs font-bold text-slate-100">📺 IPTV Mini</span>
-            <button onclick="toggleIPTVMini()" class="text-slate-400 hover:text-white text-xs font-bold">✕</button>
+    <!-- Reproductor IPTV Mini Flotante (M3U / M3U8 / Xtream Codes) -->
+    <div id="iptvMini" class="hidden fixed bottom-4 left-4 right-4 sm:right-auto sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden z-40">
+        <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+            <span class="text-xs font-bold flex items-center gap-1.5">📺 IPTV Mini</span>
+            <button id="btnCloseIPTV" type="button" class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded hover:bg-slate-700">✕</button>
         </div>
+
         <div class="p-2.5 space-y-2">
-            <video id="iptvVideo" controls playsinline class="w-full h-40 bg-black rounded-lg"></video>
-            <div id="iptvCodecNotice" class="hidden text-[10px] px-2 py-1 rounded bg-amber-900/60 border border-amber-600/50 text-amber-200"></div>
-            <div class="flex gap-1.5">
-                <input id="iptvUrlInput" type="url" placeholder="URL .m3u8 o stream..."
-                    class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-100">
-                <button onclick="playIPTVStream()"
-                    class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-semibold">
-                    Play
+            <!-- Pestañas M3U / Xtream -->
+            <div class="grid grid-cols-2 gap-1 bg-slate-950 p-1 rounded-lg">
+                <button id="tabIptvM3u" type="button" class="py-1 rounded text-[10px] font-semibold bg-brand-600 text-white transition">M3U / M3U8</button>
+                <button id="tabIptvXtream" type="button" class="py-1 rounded text-[10px] font-semibold text-slate-400 hover:text-white transition">Códigos Xtream</button>
+            </div>
+
+            <!-- Panel M3U / M3U8 -->
+            <div id="panelIptvM3u" class="space-y-1.5">
+                <div class="flex gap-1.5">
+                    <input id="iptvUrlInput" type="text" placeholder="URL .m3u / .m3u8 o vídeo..." class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                    <button id="btnPlayIPTV" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shrink-0">Play</button>
+                </div>
+                <label class="block w-full text-center py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium cursor-pointer transition">
+                    📁 Buscar archivo .M3U / .M3U8
+                    <input id="iptvFileInput" type="file" accept=".m3u,.m3u8,.mp4,.mkv,.ts,video/*" class="hidden">
+                </label>
+            </div>
+
+            <!-- Panel Códigos Xtream -->
+            <div id="panelIptvXtream" class="hidden space-y-1.5">
+                <input id="xtreamHost" type="text" placeholder="Servidor (ej: http://servidor.com:8080)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <input id="xtreamUser" type="text" placeholder="Usuario" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                    <input id="xtreamPass" type="password" placeholder="Contraseña" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-brand-500">
+                </div>
+                <button id="btnLoadXtream" type="button" class="w-full py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold transition">
+                    Cargar lista Xtream
                 </button>
             </div>
-            <!-- Botón para buscar archivo .m3u / .m3u8 local -->
-            <div class="flex items-center gap-1.5">
-                <input id="iptvFileInput" type="file" accept=".m3u,.m3u8,audio/mpegurl,application/vnd.apple.mpegurl,video/*" class="hidden" onchange="handleIPTVFileSelect(event)">
-                <button onclick="document.getElementById('iptvFileInput').click()"
-                    class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold transition">
-                    📂 Buscar archivo .M3U / .M3U8
+
+            <!-- Selector de canales (si se carga una lista M3U) -->
+            <select id="iptvChannelSelect" class="hidden w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white"></select>
+
+            <!-- Vídeo IPTV -->
+            <video id="iptvVideo" controls playsinline class="w-full h-44 bg-black rounded-lg border border-slate-800"></video>
+
+            <!-- Aviso de códecs -->
+            <p id="iptvCodecNotice" class="hidden text-[10px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2 py-1"></p>
+
+            <!-- Reproductores externos para todos los códecs -->
+            <div class="grid grid-cols-2 gap-1.5">
+                <button id="btnOpenVLC" type="button" class="py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-semibold transition">
+                    Abrir en VLC
                 </button>
-            </div>
-            <!-- Selector de canales si se carga una lista .m3u -->
-            <select id="iptvChannelSelect" onchange="selectIPTVChannel(this.value)"
-                class="hidden w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-100">
-            </select>
-            <div class="flex gap-2">
-                <button onclick="openExternalPlayer('vlc')" class="flex-1 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-semibold">VLC</button>
-                <button onclick="openExternalPlayer('mx')" class="flex-1 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold">MX Player</button>
+                <button id="btnOpenMX" type="button" class="py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold transition">
+                    Abrir en MX Player
+                </button>
             </div>
         </div>
     </div>
 
     <script>
-    const DEFAULT_SERVER_URL = 'https://camstream-gpay.onrender.com';
+        // ==========================================================
+        // CONFIGURACIÓN PRINCIPAL (RENDER / LOCAL)
+        const DEFAULT_SERVER_URL = 'https://camstream-gpay.onrender.com';
+        const ROOM_ID = localStorage.getItem('camstream_room_id') || 'camstream-sala-1';
+        const DEFAULT_SERVER_URL = localStorage.getItem('camstream_server_url') ||
+            (window.location.protocol.startsWith('http') ? window.location.origin : 'http://localhost:3000');
 
-      const rtcConfig = {
-          iceServers: [
-              { urls: 'stun:stun.l.google.com:19302' },
-              { urls: 'stun:stun1.l.google.com:19302' },
 
-               ,{
-                  urls: [
-                              'turn:relay1.expressturn.com:80',
-                              'turn:relay1.expressturn.com:443',
-                               'turn:relay1.expressturn.com:3478',
-                               'turn:relay2.expressturn.com:3478',
-                               'turn:relay3.expressturn.com:3478',
-                               'turn:relay4.expressturn.com:3478',
-                               'turn:relay5.expressturn.com:3478',
-                               'turn:relay6.expressturn.com:3478',
-                               'turn:relay7.expressturn.com:3478',
-                               'turn:relay8.expressturn.com:3478',
-                               'turn:relay9.expressturn.com:3478',
-                               'turn:relay10.expressturn.com:3478',
-                               'turn:relay11.expressturn.com:3478',
-                               'turn:relay12.expressturn.com:3478',
-                               'turn:relay13.expressturn.com:3478',
-                               'turn:relay14.expressturn.com:3478',
-                               'turn:relay15.expressturn.com:3478',
-                               'turn:relay16.expressturn.com:3478',
-                               'turn:relay17.expressturn.com:3478',
-                               'turn:relay18.expressturn.com:3478',
-                               'turn:relay19.expressturn.com:3478',
-                               'turn:global.expressturn.com:3478'
 
-                  ],
-                   username: '000000002111173653',
-                   credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo=',
-               }
-          ]
-      };
+              const rtcConfig = {
+                  iceServers: [
+                      { urls: 'stun:stun.l.google.com:19302' },
+                      { urls: 'stun:stun1.l.google.com:19302' },
+
+                       ,{
+                          urls: [
+                                      'turn:relay1.expressturn.com:80',
+                                      'turn:relay1.expressturn.com:443',
+                                       'turn:relay1.expressturn.com:3478',
+                                       'turn:relay2.expressturn.com:3478',
+                                       'turn:relay3.expressturn.com:3478',
+                                       'turn:relay4.expressturn.com:3478',
+                                       'turn:relay5.expressturn.com:3478',
+                                       'turn:relay6.expressturn.com:3478',
+                                       'turn:relay7.expressturn.com:3478',
+                                       'turn:relay8.expressturn.com:3478',
+                                       'turn:relay9.expressturn.com:3478',
+                                       'turn:relay10.expressturn.com:3478',
+                                       'turn:relay11.expressturn.com:3478',
+                                       'turn:relay12.expressturn.com:3478',
+                                       'turn:relay13.expressturn.com:3478',
+                                       'turn:relay14.expressturn.com:3478',
+                                       'turn:relay15.expressturn.com:3478',
+                                       'turn:relay16.expressturn.com:3478',
+                                       'turn:relay17.expressturn.com:3478',
+                                       'turn:relay18.expressturn.com:3478',
+                                       'turn:relay19.expressturn.com:3478',
+                                       'turn:global.expressturn.com:3478'
+
+                          ],
+                           username: '000000002111173653',
+                           credential: 'g91nvjMpDOU2UYFJ6NDB0V48Alo=',
+                       }
+                  ]
+              };
 
         let socket = null;
         let localStream = null;
         let peerConnection = null;
         let hlsInstance = null;
 
-        function setServerStatus(connected, text) {
-            const dot = document.getElementById('statusDot');
-            const label = document.getElementById('statusText');
-            if (dot) {
-                dot.className = 'w-2 h-2 rounded-full ' + (connected ? 'bg-emerald-500' : 'bg-amber-500');
-            }
+        // ==========================================================
+        // UTILIDADES UI / CHAT
+        // ==========================================================
+        function setServerStatus(ok, text) {
+            const dot = document.getElementById('serverDot');
+            const label = document.getElementById('serverStatusText');
+            if (dot) dot.className = 'w-2 h-2 rounded-full inline-block ' + (ok ? 'bg-emerald-500' : 'bg-amber-500');
             if (label) label.textContent = text;
         }
 
-        // ==========================================================
-        // CÁMARA LOCAL
-        // ==========================================================
-        async function toggleLocalCamera() {
-            const video = document.getElementById('localVideo');
-            const placeholder = document.getElementById('localPlaceholder');
-            const btnLabel = document.getElementById('btnToggleCamLabel');
-
-            if (localStream) {
-                localStream.getTracks().forEach(t => t.stop());
-                localStream = null;
-                if (video) video.srcObject = null;
-                if (placeholder) placeholder.classList.remove('hidden');
-                if (btnLabel) btnLabel.textContent = 'Cámara';
-                return;
+        function appendMessage(text, isMine = false, isSystem = false) {
+            const box = document.getElementById('chatMessages');
+            if (!box) return;
+            const div = document.createElement('div');
+            if (isSystem) {
+                div.className = 'bg-slate-800/70 text-slate-300 px-3 py-1.5 rounded-lg text-[11px]';
+            } else if (isMine) {
+                div.className = 'bg-brand-600 text-white px-3 py-2 rounded-lg text-xs ml-auto max-w-[85%] break-words';
+            } else {
+                div.className = 'bg-slate-800 text-slate-100 px-3 py-2 rounded-lg text-xs mr-auto max-w-[85%] break-words';
             }
-
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user' },
-                    audio: {
-                        echoCancellation: true,
-                        noiseSuppression: true,
-                        autoGainControl: true
-                    }
-                });
-                if (video) video.srcObject = localStream;
-                if (placeholder) placeholder.classList.add('hidden');
-                if (btnLabel) btnLabel.textContent = 'Apagar';
-            } catch (err) {
-                console.error('Error accediendo a la cámara:', err);
-                addChatBubble('Sistema', 'No se pudo abrir la cámara: ' + err.message, false);
-            }
+            div.textContent = text;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
         }
 
         // ==========================================================
-        // CONEXIÓN SOCKET.IO (CHAT + SEÑALIZACIÓN WEBRTC)
+        // SERVIDOR DE SEÑALIZACIÓN (SOCKET.IO)
         // ==========================================================
         function connectSignalingServer() {
             if (typeof io === 'undefined') {
-                setServerStatus(false, 'Sin Socket.IO');
+                setServerStatus(false, 'Sin librería Socket.IO');
                 return;
             }
+            if (socket && socket.connected) return;
+
             try {
                 socket = io(DEFAULT_SERVER_URL, {
                     transports: ['polling', 'websocket'],
-                    reconnectionAttempts: 5
+                    reconnectionAttempts: 10
                 });
 
                 socket.on('connect', () => {
@@ -299,21 +304,19 @@
                     setServerStatus(false, 'Desconectado');
                 });
 
-                socket.on('connect_error', (err) => {
-                    console.warn('Error servidor:', err.message);
-                    setServerStatus(false, 'Error servidor');
+                socket.on('connect_error', () => {
+                    setServerStatus(false, 'Sin conexión servidor');
                 });
 
-                // Mensajes del chat remoto
                 socket.on('chat-message', (data) => {
                     if (data && data.text) {
-                        addChatBubble(data.sender || 'Remoto', data.text, false);
+                        appendMessage(data.text, false, false);
                     }
                 });
 
-                // Señales WebRTC
                 socket.on('webrtc-offer', async (data) => {
-                    if (!peerConnection) createPeerConnection();
+                    if (!data || !data.offer) return;
+                    await ensurePeerConnection();
                     await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
                     const answer = await peerConnection.createAnswer();
                     await peerConnection.setLocalDescription(answer);
@@ -321,31 +324,54 @@
                 });
 
                 socket.on('webrtc-answer', async (data) => {
-                    if (peerConnection && data.answer) {
-                        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
-                    }
+                    if (!data || !data.answer || !peerConnection) return;
+                    await peerConnection.setRemoteDescription(new RTCSessionDescription(data.answer));
                 });
 
                 socket.on('webrtc-ice-candidate', async (data) => {
-                    if (peerConnection && data.candidate) {
-                        try {
-                            await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-                        } catch (e) {}
-                    }
+                    if (!data || !data.candidate || !peerConnection) return;
+                    try {
+                        await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
+                    } catch (e) {}
                 });
             } catch (e) {
-                setServerStatus(false, 'Error inicio');
+                setServerStatus(false, 'Error servidor');
             }
         }
 
         // ==========================================================
-        // WEBRTC BIDIRECCIONAL
+        // CÁMARA LOCAL Y WEBRTC BIDIRECCIONAL
         // ==========================================================
-        function createPeerConnection() {
+        async function toggleLocalCamera() {
+            const video = document.getElementById('localVideo');
+            const placeholder = document.getElementById('localCamPlaceholder');
+            const dot = document.getElementById('localCamDot');
+
+            if (localStream) {
+                localStream.getTracks().forEach((t) => t.stop());
+                localStream = null;
+                if (video) video.srcObject = null;
+                if (placeholder) placeholder.classList.remove('hidden');
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+                return;
+            }
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                if (video) video.srcObject = localStream;
+                if (placeholder) placeholder.classList.add('hidden');
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } catch (err) {
+                appendMessage('No se pudo abrir la cámara: ' + err.message, false, true);
+            }
+        }
+
+        async function ensurePeerConnection() {
+            if (peerConnection) return peerConnection;
             peerConnection = new RTCPeerConnection(rtcConfig);
 
             if (localStream) {
-                localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+                localStream.getTracks().forEach((track) => peerConnection.addTrack(track, localStream));
             }
 
             peerConnection.onicecandidate = (event) => {
@@ -357,31 +383,32 @@
             peerConnection.ontrack = (event) => {
                 const remoteVideo = document.getElementById('remoteVideo');
                 const overlay = document.getElementById('remoteOverlay');
-                if (remoteVideo && event.streams && event.streams[0]) {
-                    remoteVideo.srcObject = event.streams[0];
-                    if (overlay) overlay.classList.add('hidden');
-                }
+                if (remoteVideo) remoteVideo.srcObject = event.streams[0];
+                if (overlay) overlay.classList.add('hidden');
             };
+
+            return peerConnection;
         }
 
-        async function startWebRTCCall() {
-            const status = document.getElementById('remoteStatusText');
+        async function connectRemoteCamera() {
+            const statusLabel = document.getElementById('remoteStatusLabel');
             if (!localStream) {
                 await toggleLocalCamera();
             }
             if (!socket || !socket.connected) {
                 connectSignalingServer();
-                if (status) status.textContent = 'Sin conexión al servidor';
+                if (statusLabel) statusLabel.textContent = 'Conectando servidor...';
+                appendMessage('Esperando conexión al servidor para enlazar la cámara remota.', false, true);
                 return;
             }
-            if (status) status.textContent = 'Llamando...';
-            createPeerConnection();
             try {
+                if (statusLabel) statusLabel.textContent = 'Llamando...';
+                await ensurePeerConnection();
                 const offer = await peerConnection.createOffer();
                 await peerConnection.setLocalDescription(offer);
                 socket.emit('webrtc-offer', { roomId: ROOM_ID, offer });
             } catch (e) {
-                if (status) status.textContent = 'Error al llamar';
+                if (statusLabel) statusLabel.textContent = 'Error al conectar';
             }
         }
 
@@ -394,54 +421,108 @@
         }
 
         // ==========================================================
-        // CHAT EN VIVO
-        // ==========================================================
-        function toggleChatPanel() {
-            const panel = document.getElementById('chatPanel');
-            if (panel) panel.classList.toggle('hidden');
-        }
-
-        function addChatBubble(sender, text, isSelf) {
-            const container = document.getElementById('chatMessages');
-            if (!container) return;
-            const bubble = document.createElement('div');
-            bubble.className = isSelf
-                ? 'ml-auto max-w-[85%] bg-brand-600 text-white rounded-2xl rounded-br-sm px-3 py-2'
-                : 'mr-auto max-w-[85%] bg-slate-800 text-slate-100 rounded-2xl rounded-bl-sm px-3 py-2';
-            const title = document.createElement('div');
-            title.className = 'text-[9px] opacity-75 mb-0.5 font-semibold';
-            title.textContent = sender;
-            const body = document.createElement('div');
-            body.textContent = text;
-            bubble.appendChild(title);
-            bubble.appendChild(body);
-            container.appendChild(bubble);
-            container.scrollTop = container.scrollHeight;
-        }
-
-        function sendChatMessage(event) {
-            event.preventDefault();
-            const input = document.getElementById('chatInput');
-            if (!input) return;
-            const text = input.value.trim();
-            if (!text) return;
-
-            addChatBubble('Tú', text, true);
-            input.value = '';
-
-            if (socket && socket.connected) {
-                socket.emit('chat-message', { roomId: ROOM_ID, sender: 'Remoto', text });
-            } else {
-                addChatBubble('Sistema', 'No conectado al servidor (el mensaje no salió).', false);
-            }
-        }
-
-        // ==========================================================
-        // IPTV MINI
+        // IPTV MINI (M3U, M3U8, XTREAM CODES Y REPRODUCTORES)
         // ==========================================================
         function toggleIPTVMini() {
             const box = document.getElementById('iptvMini');
             if (box) box.classList.toggle('hidden');
+        }
+
+        function switchIPTVTab(tab) {
+            const tabM3u = document.getElementById('tabIptvM3u');
+            const tabXtream = document.getElementById('tabIptvXtream');
+            const panelM3u = document.getElementById('panelIptvM3u');
+            const panelXtream = document.getElementById('panelIptvXtream');
+
+            if (tab === 'xtream') {
+                if (panelM3u) panelM3u.classList.add('hidden');
+                if (panelXtream) panelXtream.classList.remove('hidden');
+                if (tabXtream) tabXtream.className = 'py-1 rounded text-[10px] font-semibold bg-brand-600 text-white transition';
+                if (tabM3u) tabM3u.className = 'py-1 rounded text-[10px] font-semibold text-slate-400 hover:text-white transition';
+            } else {
+                if (panelXtream) panelXtream.classList.add('hidden');
+                if (panelM3u) panelM3u.classList.remove('hidden');
+                if (tabM3u) tabM3u.className = 'py-1 rounded text-[10px] font-semibold bg-brand-600 text-white transition';
+                if (tabXtream) tabXtream.className = 'py-1 rounded text-[10px] font-semibold text-slate-400 hover:text-white transition';
+            }
+        }
+
+        function parseAndLoadM3UText(text) {
+            const lines = text.split(/\r?\n/);
+            const channels = [];
+            let currentName = 'Canal';
+
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (line.startsWith('#EXTINF:')) {
+                    const commaIdx = line.indexOf(',');
+                    currentName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'Canal ' + (channels.length + 1);
+                } else if (line && !line.startsWith('#') && /^https?:\/\//i.test(line)) {
+                    channels.push({ name: currentName, url: line });
+                    currentName = 'Canal ' + (channels.length + 1);
+                }
+            }
+
+            const channelSelect = document.getElementById('iptvChannelSelect');
+            const urlInput = document.getElementById('iptvUrlInput');
+
+            if (channels.length > 0) {
+                if (channelSelect) {
+                    channelSelect.innerHTML = '';
+                    channels.forEach((ch) => {
+                        const opt = document.createElement('option');
+                        opt.value = ch.url;
+                        opt.textContent = ch.name;
+                        channelSelect.appendChild(opt);
+                    });
+                    channelSelect.classList.remove('hidden');
+                }
+                if (urlInput) urlInput.value = channels[0].url;
+                playIPTVStream();
+                return true;
+            }
+            return false;
+        }
+
+        async function loadXtreamPlaylist() {
+            const host = (document.getElementById('xtreamHost') || {}).value?.trim().replace(/\/+$/, '');
+            const user = (document.getElementById('xtreamUser') || {}).value?.trim();
+            const pass = (document.getElementById('xtreamPass') || {}).value?.trim();
+            const notice = document.getElementById('iptvCodecNotice');
+            const urlInput = document.getElementById('iptvUrlInput');
+
+            if (!host || !user || !pass) {
+                if (notice) {
+                    notice.textContent = 'Rellena Servidor, Usuario y Contraseña de Xtream.';
+                    notice.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const m3uUrl = `${host}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=m3u8`;
+            if (urlInput) urlInput.value = m3uUrl;
+
+            if (notice) {
+                notice.textContent = 'Conectando con Xtream Codes...';
+                notice.classList.remove('hidden');
+            }
+
+            try {
+                const res = await fetch(m3uUrl);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const text = await res.text();
+                const ok = parseAndLoadM3UText(text);
+                if (ok && notice) {
+                    notice.classList.add('hidden');
+                } else if (notice) {
+                    notice.textContent = 'Lista Xtream vacía. Puedes abrir el enlace en VLC o MX Player.';
+                }
+            } catch (e) {
+                if (notice) {
+                    notice.textContent = 'El navegador bloqueó CORS o falló la descarga. Pulsa VLC o MX Player para abrir tu lista Xtream directamente.';
+                    notice.classList.remove('hidden');
+                }
+            }
         }
 
         function playIPTVStream() {
@@ -494,42 +575,14 @@
 
             const name = file.name.toLowerCase();
             const urlInput = document.getElementById('iptvUrlInput');
-            const channelSelect = document.getElementById('iptvChannelSelect');
             const notice = document.getElementById('iptvCodecNotice');
 
             if (name.endsWith('.m3u') || name.endsWith('.m3u8')) {
                 const reader = new FileReader();
                 reader.onload = (e) => {
                     const text = String(e.target.result || '');
-                    const lines = text.split(/\r?\n/);
-                    const channels = [];
-                    let currentName = 'Canal';
-
-                    for (let i = 0; i < lines.length; i++) {
-                        const line = lines[i].trim();
-                        if (line.startsWith('#EXTINF:')) {
-                            const commaIdx = line.indexOf(',');
-                            currentName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'Canal ' + (channels.length + 1);
-                        } else if (line && !line.startsWith('#') && /^https?:\/\//i.test(line)) {
-                            channels.push({ name: currentName, url: line });
-                            currentName = 'Canal ' + (channels.length + 1);
-                        }
-                    }
-
-                    if (channels.length > 0) {
-                        if (channelSelect) {
-                            channelSelect.innerHTML = '';
-                            channels.forEach((ch) => {
-                                const opt = document.createElement('option');
-                                opt.value = ch.url;
-                                opt.textContent = ch.name;
-                                channelSelect.appendChild(opt);
-                            });
-                            channelSelect.classList.remove('hidden');
-                        }
-                        if (urlInput) urlInput.value = channels[0].url;
-                        playIPTVStream();
-                    } else {
+                    const ok = parseAndLoadM3UText(text);
+                    if (!ok) {
                         const blobUrl = URL.createObjectURL(file);
                         if (urlInput) urlInput.value = blobUrl;
                         if (notice) {
@@ -543,14 +596,6 @@
             } else {
                 const blobUrl = URL.createObjectURL(file);
                 if (urlInput) urlInput.value = blobUrl;
-                playIPTVStream();
-            }
-        }
-
-        function selectIPTVChannel(url) {
-            const urlInput = document.getElementById('iptvUrlInput');
-            if (url && urlInput) {
-                urlInput.value = url;
                 playIPTVStream();
             }
         }
@@ -581,18 +626,51 @@
             }
         }
 
-        // Iniciar al cargar la página
-        window.addEventListener('load', () => {
+        // ==========================================================
+        // INICIALIZACIÓN SEGURA DE TODOS LOS BOTONES
+        // ==========================================================
+        window.addEventListener('DOMContentLoaded', () => {
             const badge = document.getElementById('roomBadge');
             if (badge) badge.textContent = ROOM_ID;
-            connectSignalingServer();
-        });
 
-        // Mostrar errores de JS en el chat para diagnóstico rápido
-        window.addEventListener('error', (e) => {
-            if (typeof addChatBubble === 'function') {
-                addChatBubble('Error JS', e.message || 'Error desconocido', false);
-            }
+            document.getElementById('btnToggleLocalCam')?.addEventListener('click', toggleLocalCamera);
+            document.getElementById('btnStartLocalCenter')?.addEventListener('click', toggleLocalCamera);
+            document.getElementById('btnToggleChat')?.addEventListener('click', () => {
+                document.getElementById('chatPanel')?.classList.toggle('hidden');
+            });
+            document.getElementById('btnToggleIPTV')?.addEventListener('click', toggleIPTVMini);
+            document.getElementById('btnCloseIPTV')?.addEventListener('click', toggleIPTVMini);
+            document.getElementById('btnConnectRemote')?.addEventListener('click', connectRemoteCamera);
+            document.getElementById('btnRemoteAudio')?.addEventListener('click', toggleRemoteAudio);
+
+            document.getElementById('chatForm')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('chatInput');
+                const text = input?.value?.trim();
+                if (!text) return;
+                appendMessage(text, true, false);
+                if (socket && socket.connected) {
+                    socket.emit('chat-message', { roomId: ROOM_ID, text });
+                }
+                input.value = '';
+            });
+
+            document.getElementById('tabIptvM3u')?.addEventListener('click', () => switchIPTVTab('m3u'));
+            document.getElementById('tabIptvXtream')?.addEventListener('click', () => switchIPTVTab('xtream'));
+            document.getElementById('btnPlayIPTV')?.addEventListener('click', playIPTVStream);
+            document.getElementById('btnLoadXtream')?.addEventListener('click', loadXtreamPlaylist);
+            document.getElementById('iptvFileInput')?.addEventListener('change', handleIPTVFileSelect);
+            document.getElementById('iptvChannelSelect')?.addEventListener('change', (e) => {
+                const urlInput = document.getElementById('iptvUrlInput');
+                if (urlInput && e.target.value) {
+                    urlInput.value = e.target.value;
+                    playIPTVStream();
+                }
+            });
+            document.getElementById('btnOpenVLC')?.addEventListener('click', () => openExternalPlayer('vlc'));
+            document.getElementById('btnOpenMX')?.addEventListener('click', () => openExternalPlayer('mx'));
+
+            connectSignalingServer();
         });
     </script>
 </body>
